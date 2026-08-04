@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Brain, FileText, CheckCircle2, AlertCircle, Eye, EyeOff, Layers, Download, X } from 'lucide-react';
+import { Sparkles, Brain, FileText, CheckCircle2, AlertCircle, Eye, EyeOff, Layers, Download, X, BarChart3 } from 'lucide-react';
 import { ClinicalCase } from '../../types';
 
 const sampleCases: ClinicalCase[] = [
@@ -70,7 +70,7 @@ export const DiagnosticSimulator: React.FC = () => {
     setTimeout(() => {
       setGeneratingReport(false);
       setShowReportModal(true);
-    }, 1000);
+    }, 800);
   };
 
   return (
@@ -89,42 +89,45 @@ export const DiagnosticSimulator: React.FC = () => {
           </h2>
 
           <p className="text-base sm:text-lg text-[#475569] leading-relaxed font-normal">
-            Experience how NeuroClarity synthesizes multi-modal data to detect subtle lesions missed on standard visual MRI reviews.
+            Experience how NeuroClarity synthesizes multi-modal data to detect subtle lesions missed on standard visual MRI reviews. Click any case below to evaluate real-time diagnostic outputs.
           </p>
         </div>
 
         {/* Case Switcher Tabs */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          {sampleCases.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setSelectedCase(c)}
-              className={`p-5 rounded-2xl border text-left transition-all cursor-pointer ${
-                selectedCase.id === c.id
-                  ? 'bg-[#0B1B3D] text-white border-[#0B1B3D] shadow-lg'
-                  : 'bg-[#F4F7F9] text-[#0B1B3D] border-[#E2E8F0] hover:bg-[#E2E8F0]'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-2">
-                <span className={`text-xs font-mono font-bold px-2 py-0.5 rounded ${
-                  selectedCase.id === c.id ? 'bg-[#00A3B5] text-white' : 'bg-[#E2E8F0] text-[#475569]'
-                }`}>
-                  CASE #{c.id.toUpperCase()}
-                </span>
-                <span className="text-xs font-semibold text-[#10B981]">{c.precisionScore}% Score</span>
-              </div>
-              <div className="font-bold text-base line-clamp-1">{c.lesionType}</div>
-              <div className={`text-xs mt-1 ${selectedCase.id === c.id ? 'text-[#CBD5E1]' : 'text-[#64748B]'}`}>
-                {c.patientAgeGender} • {c.lesionLocation}
-              </div>
-            </button>
-          ))}
+          {sampleCases.map((c) => {
+            const isSelected = selectedCase.id === c.id;
+            return (
+              <button
+                key={c.id}
+                onClick={() => setSelectedCase(c)}
+                className={`p-6 rounded-3xl border text-left transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-[#0B1B3D] text-white border-[#0B1B3D] shadow-xl ring-2 ring-[#00A3B5]'
+                    : 'bg-[#F4F7F9] text-[#0B1B3D] border-[#E2E8F0] hover:bg-[#E2E8F0]'
+                }`}
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <span className={`text-xs font-mono font-bold px-2.5 py-1 rounded-md ${
+                    isSelected ? 'bg-[#00A3B5] text-white' : 'bg-[#E2E8F0] text-[#475569]'
+                  }`}>
+                    CASE #{c.id.replace('case-', '0')}
+                  </span>
+                  <span className="text-xs font-bold text-[#10B981]">{c.precisionScore}% Score</span>
+                </div>
+                <div className="font-bold text-base line-clamp-1">{c.lesionType}</div>
+                <div className={`text-xs mt-1.5 ${isSelected ? 'text-[#CBD5E1]' : 'text-[#64748B]'}`}>
+                  {c.patientAgeGender} • {c.lesionLocation}
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {/* Main Workspace Console */}
-        <div className="bg-[#0B1B3D] rounded-3xl border border-[#1E3A75] shadow-2xl p-6 lg:p-8 text-white grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="bg-[#0B1B3D] rounded-3xl border border-[#1E3A75] shadow-2xl p-6 lg:p-10 text-white grid grid-cols-1 lg:grid-cols-12 gap-8">
           
-          {/* Left Scan Viewport */}
+          {/* Left DICOM Viewport Column */}
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center justify-between border-b border-[#1E3A75] pb-3">
               <div className="flex items-center gap-2">
@@ -134,7 +137,7 @@ export const DiagnosticSimulator: React.FC = () => {
 
               <button
                 onClick={() => setShowAiOverlay(!showAiOverlay)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
                   showAiOverlay ? 'bg-[#00A3B5] text-white shadow-sm' : 'bg-[#1E3A75] text-[#CBD5E1]'
                 }`}
               >
@@ -143,75 +146,129 @@ export const DiagnosticSimulator: React.FC = () => {
               </button>
             </div>
 
-            {/* Scan Slice Graphics */}
-            <div className="relative aspect-video rounded-2xl bg-[#11244D] border border-[#1E3A75] overflow-hidden flex items-center justify-center p-4">
+            {/* Dynamic Scan Viewport Display */}
+            <div className="relative aspect-[4/3] w-full rounded-2xl bg-[#11244D] border border-[#1E3A75] overflow-hidden flex flex-col items-center justify-center p-6 text-center">
               
-              {/* Brain Cross-section Canvas Graphic */}
-              <div className="w-56 h-56 rounded-full border-4 border-[#00A3B5]/30 relative flex items-center justify-center bg-[#0B1B3D]">
-                
-                {/* Structural Gyri Lines */}
-                <div className="w-40 h-40 border border-dashed border-[#00A3B5]/40 rounded-full" />
-                <div className="w-24 h-24 border border-dotted border-[#00A3B5]/30 rounded-full" />
+              {/* Dynamic Anatomical Brain Graphics */}
+              <div className="w-52 h-52 sm:w-64 sm:h-64 rounded-full border-4 border-[#00A3B5]/30 relative flex items-center justify-center bg-[#0B1B3D]">
+                <div className="w-36 h-36 sm:w-44 sm:h-44 border border-dashed border-[#00A3B5]/40 rounded-full" />
+                <div className="w-20 h-20 sm:w-28 sm:h-28 border border-dotted border-[#00A3B5]/30 rounded-full" />
 
-                {/* AI Detection Bounding Box & Target Highlight */}
-                {showAiOverlay && (
-                  <div className="absolute top-8 left-10 border-2 border-[#10B981] bg-[#10B981]/20 p-2 rounded-lg animate-pulse flex flex-col items-center">
-                    <span className="text-[9px] font-mono font-bold text-[#10B981] bg-[#0B1B3D] px-1 rounded -mt-5">
-                      LESION: {selectedCase.precisionScore}%
+                {/* Case 1 Target Marker */}
+                {selectedCase.id === 'case-1' && showAiOverlay && (
+                  <div className="absolute top-8 left-10 border-2 border-[#10B981] bg-[#10B981]/25 p-3 rounded-xl animate-pulse flex flex-col items-center shadow-lg">
+                    <span className="text-[9px] font-mono font-bold text-[#10B981] bg-[#0B1B3D] px-1.5 py-0.5 rounded shadow-sm -mt-6">
+                      Left Frontal FCD IIa [99.8%]
                     </span>
-                    <div className="w-3 h-3 rounded-full bg-[#10B981] mt-1" />
+                    <div className="w-3.5 h-3.5 rounded-full bg-[#10B981] mt-1" />
                   </div>
                 )}
+
+                {/* Case 2 Target Marker */}
+                {selectedCase.id === 'case-2' && showAiOverlay && (
+                  <div className="absolute bottom-10 right-10 border-2 border-[#F59E0B] bg-[#F59E0B]/25 p-3 rounded-xl animate-pulse flex flex-col items-center shadow-lg">
+                    <span className="text-[9px] font-mono font-bold text-[#F59E0B] bg-[#0B1B3D] px-1.5 py-0.5 rounded shadow-sm -mt-6">
+                      Right Hippocampal MTS [99.4%]
+                    </span>
+                    <div className="w-3.5 h-3.5 rounded-full bg-[#F59E0B] mt-1" />
+                  </div>
+                )}
+
+                {/* Case 3 Dual Target Markers */}
+                {selectedCase.id === 'case-3' && showAiOverlay && (
+                  <>
+                    <div className="absolute top-12 right-12 border-2 border-[#EF4444] bg-[#EF4444]/25 p-2 rounded-xl animate-pulse flex flex-col items-center shadow-lg">
+                      <span className="text-[9px] font-mono font-bold text-[#EF4444] bg-[#0B1B3D] px-1 py-0.5 rounded -mt-5">
+                        Heterotopia [99.6%]
+                      </span>
+                    </div>
+
+                    <div className="absolute bottom-12 right-10 border-2 border-[#10B981] bg-[#10B981]/25 p-2 rounded-xl animate-pulse flex flex-col items-center shadow-lg">
+                      <span className="text-[9px] font-mono font-bold text-[#10B981] bg-[#0B1B3D] px-1 py-0.5 rounded -mt-5">
+                        MTS Lesion [99.2%]
+                      </span>
+                    </div>
+                  </>
+                )}
+
               </div>
 
-              {/* Status Overlay Watermark */}
+              {/* Status Overlay Watermarks */}
               <div className="absolute top-3 left-4 text-[10px] font-mono text-[#94A3B8]">
-                <span>SLICE: 124 / 256</span> • <span>MODALITY: 3D FLAIR</span>
+                <span>SLICE: {selectedCase.id === 'case-1' ? '124' : selectedCase.id === 'case-2' ? '098' : '156'} / 256</span> • <span>3D FLAIR</span>
               </div>
 
-              <div className="absolute bottom-3 right-4 text-[10px] font-mono text-[#10B981] bg-[#0B1B3D]/80 px-2 py-1 rounded border border-[#1E3A75]">
-                {showAiOverlay ? 'AI FINDING: DETECTED' : 'RAW VISUAL MRI'}
+              <div className="absolute bottom-3 right-4 text-[10px] font-mono text-[#10B981] bg-[#0B1B3D]/90 px-2.5 py-1 rounded border border-[#1E3A75]">
+                {showAiOverlay ? `AI STATUS: ${selectedCase.lesionType}` : 'RAW VISUAL MRI (NO OVERLAY)'}
               </div>
             </div>
 
             <div className="flex items-center justify-between text-xs font-mono text-[#94A3B8]">
-              <span>PATIENT ID: NC-2026-098</span>
+              <span>PATIENT ID: NC-{selectedCase.id.toUpperCase()}-2026</span>
               <span className="text-[#00A3B5]">VOXEL RES: 1.0mm³ ISOTROPIC</span>
             </div>
           </div>
 
-          {/* Right Clinical Readout Column */}
+          {/* Right Clinical Readout & Volumetric Charts */}
           <div className="lg:col-span-5 flex flex-col justify-between space-y-6">
             
             <div className="space-y-4">
               <div className="border-b border-[#1E3A75] pb-3">
-                <span className="text-xs font-mono text-[#00A3B5] font-bold block">CLINICAL PROFILE</span>
-                <h3 className="text-lg font-bold text-white">{selectedCase.patientAgeGender}</h3>
-                <p className="text-xs text-[#CBD5E1] mt-1">{selectedCase.clinicalHistory}</p>
+                <span className="text-xs font-mono text-[#00A3B5] font-bold block">EVALUATION SUMMARY</span>
+                <h3 className="text-xl font-bold text-white mt-0.5">{selectedCase.patientAgeGender}</h3>
+                <p className="text-xs text-[#CBD5E1] mt-1 leading-relaxed">{selectedCase.clinicalHistory}</p>
               </div>
 
-              <div className="space-y-2">
-                <div className="p-3 bg-[#11244D] rounded-xl border border-[#1E3A75]">
+              <div className="space-y-2.5">
+                <div className="p-3.5 bg-[#11244D] rounded-xl border border-[#1E3A75]">
                   <span className="text-[10px] font-mono text-[#94A3B8] block">STANDARD VISUAL MRI REVIEW</span>
                   <span className="text-xs font-semibold text-[#EF4444]">{selectedCase.standardMriFinding}</span>
                 </div>
 
-                <div className="p-3 bg-[#11244D] rounded-xl border border-[#10B981]/40">
+                <div className="p-3.5 bg-[#11244D] rounded-xl border border-[#10B981]/40">
                   <span className="text-[10px] font-mono text-[#10B981] block">NEUROCLARITY AI FINDING</span>
                   <span className="text-xs font-semibold text-white">{selectedCase.neuroClarityAiFinding}</span>
                 </div>
               </div>
 
-              {/* Volumetric Readout */}
-              <div className="p-4 bg-[#11244D] rounded-xl border border-[#1E3A75] space-y-2">
-                <span className="text-[10px] font-mono text-[#00A3B5] font-bold block">VOLUMETRIC ASYMMETRY READOUT</span>
-                <div className="flex justify-between text-xs">
-                  <span>Left Hemisphere: {selectedCase.volumetricAsymmetry.leftVolumeCm3} cm³</span>
-                  <span>Right: {selectedCase.volumetricAsymmetry.rightVolumeCm3} cm³</span>
+              {/* Dynamic Volumetric Asymmetry Chart */}
+              <div className="p-4 bg-[#11244D] rounded-2xl border border-[#1E3A75] space-y-3">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-[#00A3B5] font-bold flex items-center gap-1.5">
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    VOLUMETRIC ASYMMETRY
+                  </span>
+                  <span className="text-[#10B981] font-bold">{selectedCase.volumetricAsymmetry.asymmetryRatio}</span>
                 </div>
-                <div className="text-xs font-mono text-[#10B981] font-bold pt-1 border-t border-[#1E3A75]">
-                  Asymmetry: {selectedCase.volumetricAsymmetry.asymmetryRatio}
+
+                <div className="space-y-2 text-xs">
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#CBD5E1] mb-1">
+                      <span>Left Volume</span>
+                      <span>{selectedCase.volumetricAsymmetry.leftVolumeCm3} cm³</span>
+                    </div>
+                    <div className="w-full bg-[#0B1B3D] h-2.5 rounded-full overflow-hidden">
+                      <div
+                        className="bg-[#00A3B5] h-full rounded-full transition-all duration-500"
+                        style={{ width: `${(selectedCase.volumetricAsymmetry.leftVolumeCm3 / 20) * 100}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between text-[11px] text-[#CBD5E1] mb-1">
+                      <span>Right Volume</span>
+                      <span>{selectedCase.volumetricAsymmetry.rightVolumeCm3} cm³</span>
+                    </div>
+                    <div className="w-full bg-[#0B1B3D] h-2.5 rounded-full overflow-hidden">
+                      <div
+                        className="bg-[#F59E0B] h-full rounded-full transition-all duration-500"
+                        style={{ width: `${(selectedCase.volumetricAsymmetry.rightVolumeCm3 / 20) * 100}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
+
               </div>
             </div>
 
@@ -219,7 +276,7 @@ export const DiagnosticSimulator: React.FC = () => {
             <button
               onClick={handleGenerateReport}
               disabled={generatingReport}
-              className="w-full bg-[#00A3B5] hover:bg-[#008A9B] text-white font-semibold text-sm py-3 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              className="w-full bg-[#00A3B5] hover:bg-[#008A9B] text-white font-semibold text-sm py-3.5 rounded-2xl shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
             >
               {generatingReport ? (
                 <>Generating Diagnostic PDF Report...</>
@@ -237,9 +294,9 @@ export const DiagnosticSimulator: React.FC = () => {
 
       </div>
 
-      {/* Simulated Interactive Report Modal */}
+      {/* Structured Diagnostic PDF Report Modal */}
       {showReportModal && (
-        <div className="fixed inset-0 z-50 bg-[#0B1B3D]/80 backdrop-blur-md flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 bg-[#0B1B3D]/85 backdrop-blur-md flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 border border-[#E2E8F0] shadow-2xl relative space-y-6 text-[#0B1B3D]">
             
             <button
@@ -278,7 +335,7 @@ export const DiagnosticSimulator: React.FC = () => {
                 </p>
               </div>
 
-              <div className="p-3 bg-[#10B981]/10 rounded-xl border border-[#10B981]/30 text-[#10B981] font-semibold flex items-center justify-between">
+              <div className="p-3.5 bg-[#10B981]/10 rounded-2xl border border-[#10B981]/30 text-[#10B981] font-semibold flex items-center justify-between">
                 <span>CLINICAL CONFIDENCE SCORE</span>
                 <span className="font-mono font-bold text-sm">{selectedCase.precisionScore}%</span>
               </div>
@@ -287,7 +344,7 @@ export const DiagnosticSimulator: React.FC = () => {
             <div className="flex justify-end gap-3 pt-4 border-t border-[#E2E8F0]">
               <button
                 onClick={() => setShowReportModal(false)}
-                className="px-5 py-2.5 rounded-xl border border-[#CBD5E1] text-xs font-semibold hover:bg-[#F4F7F9]"
+                className="px-5 py-2.5 rounded-xl border border-[#CBD5E1] text-xs font-semibold hover:bg-[#F4F7F9] cursor-pointer"
               >
                 Close Preview
               </button>
@@ -296,7 +353,7 @@ export const DiagnosticSimulator: React.FC = () => {
                   alert('Sample Diagnostic Report Downloaded successfully.');
                   setShowReportModal(false);
                 }}
-                className="px-5 py-2.5 rounded-xl bg-[#00A3B5] text-white text-xs font-semibold hover:bg-[#008A9B] flex items-center gap-2"
+                className="px-5 py-2.5 rounded-xl bg-[#00A3B5] text-white text-xs font-semibold hover:bg-[#008A9B] flex items-center gap-2 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 Download Complete PDF
